@@ -1,7 +1,8 @@
 import asyncio
 import time
 import logging
-from core.server import GAME_QUEUE, broadcast, send_to_player
+from core.server import GAME_QUEUE, send_to_player
+from logic.state_machine import GameManager
 
 # Game Constants
 PHASE_LOBBY = "LOBBY"
@@ -17,6 +18,7 @@ GAME_STATE = {
     "is_running": True,
 }
 
+GAME_MANAGER = GameManager()
 
 async def process_action(token: str, action_data: dict):
     # Decides what to do with a specific message from a player.
@@ -52,37 +54,53 @@ async def process_action(token: str, action_data: dict):
                 if len(GAME_STATE["players"]) >= 4:
                     logging.info("Lobby full! Switching to Hero Selection...")
                     GAME_STATE["phase"] = PHASE_HERO_SELECT
-                    # Broadcast to everyone
-                    await broadcast(
-                        {"type": "PHASE_CHANGE", "phase": PHASE_HERO_SELECT}
-                    )
-            else:
-                pass
+                    await GAME_MANAGER.start_hero_selection(GAME_STATE["players"])
 
-    # RECRUIT LOGIC (Placeholder)
+    # HERO SELECT LOGIC
+    elif GAME_STATE["phase"] == PHASE_HERO_SELECT:
+        if action_type == "SELECT_HERO":
+            hero_name = payload.get("hero") 
+            
+            new_phase = await GAME_MANAGER.handle_hero_choice(token, hero_name)
+            
+            if new_phase == "RECRUIT":
+                GAME_STATE["phase"] = PHASE_RECRUIT
+                GAME_STATE["turn_timer"] = 30.0 # Set 30s for first turn
+
+    # RECRUIT LOGIC 
     elif GAME_STATE["phase"] == PHASE_RECRUIT:
         if action_type == "BUY_MINION":
-            # Will impliment later
             pass
-
 
 async def game_loop():
     logging.info("Game Loop Started...")
-
     last_tick = time.time()
 
     while GAME_STATE["is_running"]:
-        # Calculate Delta Time (Heartbeat)
         now = time.time()
         delta = now - last_tick
         last_tick = now
 
-        # Update Timers
-        if GAME_STATE["turn_timer"] > 0:
-            GAME_STATE["turn_timer"] -= delta
-            if GAME_STATE["turn_timer"] <= 0:
-                logging.info("Time's up! Switching phase...")
-                # Recruit -> Combat
+        # TIMER LOGIC 
+        
+        # Hero Selection Timer
+        if GAME_STATE["phase"] == PHASE_HERO_SELECT:
+            # Check if deadline passed
+            if now > GAME_MANAGER.selection_deadline:
+                logging.info("Hero Selection Timeout! Auto-picking...")
+                new_phase = await GAME_MANAGER.force_random_picks()
+                if new_phase == "RECRUIT":
+                    GAME_STATE["phase"] = PHASE_RECRUIT
+                    GAME_STATE["turn_timer"] = 30.0
+
+        # Turn Timer
+        elif GAME_STATE["phase"] == PHASE_RECRUIT:
+            if GAME_STATE["turn_timer"] > 0:
+                GAME_STATE["turn_timer"] -= delta
+                if GAME_STATE["turn_timer"] <= 0:
+                    logging.info("Recruit Timer Up! Starting Combat...")
+                    GAME_STATE["phase"] = PHASE_COMBAT
+                    # await GAME_MANAGER.start_combat_phase()
 
         # Process the Queue
         while not GAME_QUEUE.empty():
