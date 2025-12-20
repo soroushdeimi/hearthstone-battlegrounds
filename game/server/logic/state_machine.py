@@ -4,33 +4,9 @@ import time
 import random
 from models.player import Player
 from core.server import broadcast, send_to_player
-
-AVAILABLE_HEROES = {
-    "hero_sylvanas": {
-        "name": "Sylvanas Windrunner",
-        "health": 30,  #
-        "armor": 0,
-        "hero_power": "Reclaimed Souls",
-    },
-    "hero_lich_king": {
-        "name": "The Lich King",
-        "health": 35,  #
-        "armor": 5,  # Lich king has armor
-        "hero_power": "Reborn Rites",
-    },
-    "hero_millhouse": {
-        "name": "Millhouse Manastorm",
-        "health": 40,
-        "armor": 0,
-        "hero_power": "Manastorm",
-    },
-    "hero_yogg": {
-        "name": "Yogg-Saron",
-        "health": 30,
-        "armor": 0,
-        "hero_power": "Puzzle Box",
-    },
-}
+from logic.card_pool import CardPool
+import orjson
+import os
 
 
 class GameManager:
@@ -38,6 +14,20 @@ class GameManager:
         self.players = {}
         self.ready_players = set()
         self.selection_deadline = 0.0
+        self.card_pool = CardPool()
+        self.available_heroes = {} 
+        self._load_heroes()
+    
+    def _load_heroes(self):
+        # Loads heroes from data/heroes.json
+        try:
+            file_path = os.path.join("data", "heroes.json")
+            with open(file_path, "rb") as f:
+                self.available_heroes = orjson.loads(f.read())
+            logging.info(f"Loaded {len(self.available_heroes)} heroes from {file_path}")
+        except FileNotFoundError:
+            logging.error("CRITICAL: data/heroes.json not found!")
+            self.available_heroes = {}
 
     async def start_hero_selection(self, raw_players_dict: dict):
         # Called when Lobby is full (4 players).
@@ -53,7 +43,7 @@ class GameManager:
 
         payload = {
             "type": "HERO_SELECTION_OFFER",
-            "options": list(AVAILABLE_HEROES.values()),
+            "options": list(self.available_heroes.values()),
         }
         await broadcast(payload)
 
@@ -64,7 +54,7 @@ class GameManager:
 
         # Validate the choice
         selected_hero_data = None
-        for h_key, h_data in AVAILABLE_HEROES.items():
+        for h_key, h_data in self.available_heroes.items():
             if h_data["name"] == hero_name:
                 selected_hero_data = h_data
                 break
@@ -88,7 +78,7 @@ class GameManager:
     async def force_random_picks(self):
         logging.info("--- Time is up! Auto-picking heroes... ---")
 
-        hero_options = list(AVAILABLE_HEROES.values())
+        hero_options = list(self.available_heroes.values())
 
         for token, player in self.players.items():
             if token not in self.ready_players:
@@ -114,6 +104,7 @@ class GameManager:
             player.gold = 3
             player.max_gold = 3
             player.tavern_tier = 1
+            player.shop = self.card_pool.roll_shop(tavern_tier=1, slot_count=3)
 
         game_state_payload = {
             "type": "GAME_STATE_UPDATE",

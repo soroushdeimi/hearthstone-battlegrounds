@@ -1,0 +1,146 @@
+{
+  "BG31_803": {
+    "name": "Buzzing Vermin",
+    "tier": 1,
+    "attack": 2,
+    "health": 2,
+    "keywords": ["Taunt", "Deathrattle"],
+    "text": "Deathrattle: Summon a 2/2 Beetle."
+  },
+  "BGS_004": {
+    "name": "Wrath Weaver",
+    "tier": 1,
+    "attack": 1,
+    "health": 3,
+    "keywords": [],
+    "text": "After you play a Demon, deal 1 damage to your hero and gain +2/+2."
+  },
+  "BG28_300": {
+    "name": "Harmless Bonehead",
+    "tier": 1,
+    "attack": 0,
+    "health": 2,
+    "keywords": ["Deathrattle"],
+    "text": "Deathrattle: Summon two 1/1 Skeletons."
+  },
+  "BG31_801": {
+    "name": "Forest Rover",
+    "tier": 2,
+    "attack": 3,
+    "health": 3,
+    "keywords": ["Battlecry", "Deathrattle"],
+    "text": "Battlecry & Deathrattle: Summon a 2/2 Beetle."
+  },
+  "BG25_011": {
+    "name": "Nerubian Deathswarmer",
+    "tier": 2,
+    "attack": 3,
+    "health": 4,
+    "keywords": ["Battlecry"],
+    "text": "Battlecry: Give your Undead +1 Attack (wherever they are)."
+  },
+  "BG25_008": {
+    "name": "Eternal Knight",
+    "tier": 2,
+    "attack": 4,
+    "health": 1,
+    "keywords": [],
+    "text": "Has +1/+1 for each other Eternal Knight that died this game (wherever they are)."
+  },
+  "BGS_078": {
+    "name": "Monstrous Macaw",
+    "tier": 3,
+    "attack": 5,
+    "health": 3,
+    "keywords": [],
+    "text": "After this attacks, trigger a random friendly minion's Deathrattle."
+  },
+  "BG27_084": {
+    "name": "Sprightly Scarab",
+    "tier": 3,
+    "attack": 2,
+    "health": 1,
+    "keywords": ["Battlecry", "Choose One"],
+    "text": "Battlecry: Choose One - Give a Beast +1/+1 and Reborn; or +4 Attack and Windfury."
+  },
+  "BG25_010": {
+    "name": "Handless Forsaken",
+    "tier": 3,
+    "attack": 2,
+    "health": 1,
+    "keywords": ["Deathrattle", "Reborn"],
+    "text": "Deathrattle: Summon a 2/1 Hand with Reborn."
+  },
+  "BG29_140": {
+    "name": "False Implicator",
+    "tier": 3,
+    "attack": 1,
+    "health": 1,
+    "keywords": [],
+    "text": "End of Turn: Consume the lowest Tier minion in the Tavern to gain its stats."
+  },
+  "BG31_809": {
+    "name": "Turquoise Skitterer",
+    "tier": 4,
+    "attack": 3,
+    "health": 2,
+    "keywords": ["Deathrattle"],
+    "text": "Deathrattle: Give your Beetles +1/+1 (wherever they are). Summon a 2/2 Beetle."
+  },
+  "BG31_807": {
+    "name": "Nest Swarmer",
+    "tier": 4,
+    "attack": 5,
+    "health": 3,
+    "keywords": ["Deathrattle"],
+    "text": "Deathrattle: Summon three 2/2 Beetles."
+  },
+  "BG31_874": {
+    "name": "Furious Driver",
+    "tier": 4,
+    "attack": 4,
+    "health": 5,
+    "keywords": ["Battlecry"],
+    "text": "Battlecry: A friendly Demon Consumes a minion in the Tavern to gain its stats."
+  },
+  "BG25_354": {
+    "name": "Titus Rivendare",
+    "tier": 5,
+    "attack": 1,
+    "health": 7,
+    "keywords": [],
+    "text": "Your Deathrattles trigger an extra time."
+  },
+  "BG30_129": {
+    "name": "Catacomb Crasher",
+    "tier": 5,
+    "attack": 5,
+    "health": 5,
+    "keywords": [],
+    "text": "Whenever you would summon a minion that doesn't fit, give your minions +1/+1."
+  },
+  "BGS_044": {
+    "name": "Imp Mama",
+    "tier": 6,
+    "attack": 6,
+    "health": 10,
+    "keywords": ["Taunt", "Deathrattle"],
+    "text": "Deathrattle: Summon a random Demon. Give it Taunt."
+  },
+  "BG21_005": {
+    "name": "Famished Felbat",
+    "tier": 6,
+    "attack": 9,
+    "health": 5,
+    "keywords": [],
+    "text": "End of Turn: Each of your Demons Consumes a minion in the Tavern to gain its stats."
+  },
+  "BG25_009": {
+    "name": "Eternal Summoner",
+    "tier": 6,
+    "attack": 8,
+    "health": 1,
+    "keywords": ["Deathrattle", "Reborn"],
+    "text": "Deathrattle: Summon an Eternal Knight."
+  }
+}

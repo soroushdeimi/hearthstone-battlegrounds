@@ -1,8 +1,9 @@
 import asyncio
 import time
 import logging
-from core.server import GAME_QUEUE, send_to_player
+from core.server import GAME_QUEUE, broadcast, send_to_player
 from logic.state_machine import GameManager
+from logic.shop_manager import ShopManager 
 
 # Game Constants
 PHASE_LOBBY = "LOBBY"
@@ -19,6 +20,9 @@ GAME_STATE = {
 }
 
 GAME_MANAGER = GameManager()
+# Initialize ShopManager using the CardPool created inside GameManager
+SHOP_MANAGER = ShopManager(GAME_MANAGER.card_pool) 
+
 
 async def process_action(token: str, action_data: dict):
     # Decides what to do with a specific message from a player.
@@ -54,23 +58,70 @@ async def process_action(token: str, action_data: dict):
                 if len(GAME_STATE["players"]) >= 4:
                     logging.info("Lobby full! Switching to Hero Selection...")
                     GAME_STATE["phase"] = PHASE_HERO_SELECT
+                    # Broadcast to everyone 
+                    await broadcast(
+                        {"type": "PHASE_CHANGE", "phase": PHASE_HERO_SELECT}
+                    )
                     await GAME_MANAGER.start_hero_selection(GAME_STATE["players"])
 
     # HERO SELECT LOGIC
     elif GAME_STATE["phase"] == PHASE_HERO_SELECT:
         if action_type == "SELECT_HERO":
-            hero_name = payload.get("hero") 
-            
+            hero_name = payload.get("hero")
+
             new_phase = await GAME_MANAGER.handle_hero_choice(token, hero_name)
-            
+
             if new_phase == "RECRUIT":
                 GAME_STATE["phase"] = PHASE_RECRUIT
-                GAME_STATE["turn_timer"] = 30.0 # Set 30s for first turn
+                GAME_STATE["turn_timer"] = 30.0  # Set 30s for first turn
+                
+                for p in GAME_MANAGER.players.values():
+                    SHOP_MANAGER.start_turn_update(p)
+                await broadcast({
+                    "type": "GAME_STATE_UPDATE",
+                    "players": [p.to_dict() for p in GAME_MANAGER.players.values()]
+                })
 
-    # RECRUIT LOGIC 
+    # RECRUIT LOGIC
     elif GAME_STATE["phase"] == PHASE_RECRUIT:
+        # Retrieve the real Player object from GameManager
+        player = GAME_MANAGER.players.get(token)
+        if not player:
+            return
+
         if action_type == "BUY_MINION":
-            pass
+            slot_index = payload.get("shop_slot", -1)
+            success, msg = SHOP_MANAGER.buy_minion(player, slot_index)
+            
+            # Send feedback to player
+            if success:
+                await send_to_player(token, {"type": "ACTION_SUCCESS", "message": msg})
+                # Broadcast update to sync state
+                await broadcast({"type": "GAME_STATE_UPDATE", "players": [p.to_dict() for p in GAME_MANAGER.players.values()]})
+            else:
+                await send_to_player(token, {"type": "ERROR", "message": msg})
+
+        elif action_type == "UPGRADE_TAVERN":
+            success, msg = SHOP_MANAGER.upgrade_tavern(player)
+            if success:
+                await send_to_player(token, {"type": "ACTION_SUCCESS", "message": msg})
+                await broadcast({"type": "GAME_STATE_UPDATE", "players": [p.to_dict() for p in GAME_MANAGER.players.values()]})
+            else:
+                await send_to_player(token, {"type": "ERROR", "message": msg})
+
+        elif action_type == "REFRESH_SHOP":
+            success, msg = SHOP_MANAGER.refresh_shop(player)
+            if success:
+                await send_to_player(token, {"type": "ACTION_SUCCESS", "message": msg})
+                await broadcast({"type": "GAME_STATE_UPDATE", "players": [p.to_dict() for p in GAME_MANAGER.players.values()]})
+            else:
+                await send_to_player(token, {"type": "ERROR", "message": msg})
+
+        elif action_type == "FREEZE_SHOP":
+            success, msg = SHOP_MANAGER.freeze_shop(player)
+            await send_to_player(token, {"type": "ACTION_SUCCESS", "message": msg})
+            await broadcast({"type": "GAME_STATE_UPDATE", "players": [p.to_dict() for p in GAME_MANAGER.players.values()]})
+
 
 async def game_loop():
     logging.info("Game Loop Started...")
@@ -81,8 +132,8 @@ async def game_loop():
         delta = now - last_tick
         last_tick = now
 
-        # TIMER LOGIC 
-        
+        # TIMER LOGIC
+
         # Hero Selection Timer
         if GAME_STATE["phase"] == PHASE_HERO_SELECT:
             # Check if deadline passed
@@ -92,6 +143,13 @@ async def game_loop():
                 if new_phase == "RECRUIT":
                     GAME_STATE["phase"] = PHASE_RECRUIT
                     GAME_STATE["turn_timer"] = 30.0
+                    
+                    for p in GAME_MANAGER.players.values():
+                        SHOP_MANAGER.start_turn_update(p)
+                    await broadcast({
+                        "type": "GAME_STATE_UPDATE",
+                        "players": [p.to_dict() for p in GAME_MANAGER.players.values()]
+                    })
 
         # Turn Timer
         elif GAME_STATE["phase"] == PHASE_RECRUIT:
