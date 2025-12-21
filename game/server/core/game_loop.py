@@ -4,6 +4,7 @@ import logging
 from core.server import GAME_QUEUE, broadcast, send_to_player
 from logic.state_machine import GameManager
 from logic.shop_manager import ShopManager 
+from core.event_handler import EventHandler
 
 # Game Constants
 PHASE_LOBBY = "LOBBY"
@@ -22,6 +23,7 @@ GAME_STATE = {
 GAME_MANAGER = GameManager()
 # Initialize ShopManager using the CardPool created inside GameManager
 SHOP_MANAGER = ShopManager(GAME_MANAGER.card_pool) 
+EVENT_HANDLER = EventHandler(GAME_MANAGER, SHOP_MANAGER)
 
 
 async def process_action(token: str, action_data: dict):
@@ -84,44 +86,7 @@ async def process_action(token: str, action_data: dict):
 
     # RECRUIT LOGIC
     elif GAME_STATE["phase"] == PHASE_RECRUIT:
-        # Retrieve the real Player object from GameManager
-        player = GAME_MANAGER.players.get(token)
-        if not player:
-            return
-
-        if action_type == "BUY_MINION":
-            slot_index = payload.get("shop_slot", -1)
-            success, msg = SHOP_MANAGER.buy_minion(player, slot_index)
-            
-            # Send feedback to player
-            if success:
-                await send_to_player(token, {"type": "ACTION_SUCCESS", "message": msg})
-                # Broadcast update to sync state
-                await broadcast({"type": "GAME_STATE_UPDATE", "players": [p.to_dict() for p in GAME_MANAGER.players.values()]})
-            else:
-                await send_to_player(token, {"type": "ERROR", "message": msg})
-
-        elif action_type == "UPGRADE_TAVERN":
-            success, msg = SHOP_MANAGER.upgrade_tavern(player)
-            if success:
-                await send_to_player(token, {"type": "ACTION_SUCCESS", "message": msg})
-                await broadcast({"type": "GAME_STATE_UPDATE", "players": [p.to_dict() for p in GAME_MANAGER.players.values()]})
-            else:
-                await send_to_player(token, {"type": "ERROR", "message": msg})
-
-        elif action_type == "REFRESH_SHOP":
-            success, msg = SHOP_MANAGER.refresh_shop(player)
-            if success:
-                await send_to_player(token, {"type": "ACTION_SUCCESS", "message": msg})
-                await broadcast({"type": "GAME_STATE_UPDATE", "players": [p.to_dict() for p in GAME_MANAGER.players.values()]})
-            else:
-                await send_to_player(token, {"type": "ERROR", "message": msg})
-
-        elif action_type == "FREEZE_SHOP":
-            success, msg = SHOP_MANAGER.freeze_shop(player)
-            await send_to_player(token, {"type": "ACTION_SUCCESS", "message": msg})
-            await broadcast({"type": "GAME_STATE_UPDATE", "players": [p.to_dict() for p in GAME_MANAGER.players.values()]})
-
+       await EVENT_HANDLER.handle_recruit_action(token, action_type, payload)
 
 async def game_loop():
     logging.info("Game Loop Started...")
