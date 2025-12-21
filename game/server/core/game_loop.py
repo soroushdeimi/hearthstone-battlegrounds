@@ -5,6 +5,7 @@ from core.server import GAME_QUEUE, broadcast, send_to_player
 from logic.state_machine import GameManager
 from logic.shop_manager import ShopManager 
 from core.event_handler import EventHandler
+from logic.combat_manager import CombatManager
 
 # Game Constants
 PHASE_LOBBY = "LOBBY"
@@ -24,6 +25,7 @@ GAME_MANAGER = GameManager()
 # Initialize ShopManager using the CardPool created inside GameManager
 SHOP_MANAGER = ShopManager(GAME_MANAGER.card_pool) 
 EVENT_HANDLER = EventHandler(GAME_MANAGER, SHOP_MANAGER)
+COMBAT_MANAGER = CombatManager()
 
 
 async def process_action(token: str, action_data: dict):
@@ -123,7 +125,66 @@ async def game_loop():
                 if GAME_STATE["turn_timer"] <= 0:
                     logging.info("Recruit Timer Up! Starting Combat...")
                     GAME_STATE["phase"] = PHASE_COMBAT
-                    # await GAME_MANAGER.start_combat_phase()
+                    # COMBAT PHASE LOGIC
+                    players = list(GAME_MANAGER.players.values())
+                    
+                    # Pairing
+                    if len(players) >= 2:
+                        matchups = []
+                        for i in range(0, len(players), 2):
+                            if i + 1 < len(players):
+                                matchups.append((players[i], players[i+1]))
+                        
+                        for p_a, p_b in matchups:
+                            # Run Simulation
+                            sim_output = COMBAT_MANAGER.start_combat(p_a, p_b)
+                            events = sim_output["events"]
+                            result = sim_output["result"]
+                            
+                            # Apply Damage to Heroes
+                            for target_pid, dmg_val in result["damage"].items():
+                                target_p = p_a if p_a.player_id == target_pid else p_b
+                                target_p.health -= dmg_val
+                                
+                            # Send to players
+                            for evt in events:
+                                await send_to_player(p_a.token, evt)    
+                                await send_to_player(p_b.token, evt)
+
+                            await send_to_player(p_a.token, result)
+                            await send_to_player(p_b.token, result)
+
+                    GAME_STATE["phase"] = PHASE_COMBAT
+                    GAME_STATE["turn_timer"] = 10.0
+                            
+        elif GAME_STATE["phase"] == PHASE_COMBAT:
+            if GAME_STATE["turn_timer"] > 0:
+                GAME_STATE["turn_timer"] -= delta
+                
+                # COMBAT ENDS -> BACK TO RECRUIT
+                if GAME_STATE["turn_timer"] <= 0:
+                    logging.info("Combat Animation finished. Back to Recruit.")
+                    GAME_STATE["phase"] = PHASE_RECRUIT
+                    GAME_STATE["turn_timer"] = 30.0
+                    
+                    # Setup Next Turn
+                    for p in GAME_MANAGER.players.values():
+                        SHOP_MANAGER.start_turn_update(p)
+                        
+                    await broadcast({
+                        "type": "GAME_STATE_UPDATE",
+                        "players": [p.to_dict() for p in GAME_MANAGER.players.values()]
+                    })
+                     
+                    
+                    
+                    for p in GAME_MANAGER.players.values():
+                        SHOP_MANAGER.start_turn_update(p)
+                        
+                    await broadcast({
+                        "type": "GAME_STATE_UPDATE",
+                        "players": [p.to_dict() for p in GAME_MANAGER.players.values()]
+                    })
 
         # Process the Queue
         while not GAME_QUEUE.empty():

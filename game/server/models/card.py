@@ -24,7 +24,7 @@ class Minion:
         self.taunt: bool = "Taunt" in self.keywords
         self.poisonous: bool = "Poisonous" in self.keywords
         self.reborn: bool = "Reborn" in self.keywords
-        self.reborn_used: bool = False
+        self.reborn_used: bool = data.get("reborn_used", False)
         self.windfury: bool = "Windfury" in self.keywords
 
     def take_damage(self, amount: int):
@@ -41,6 +41,19 @@ class Minion:
         self.health -= amount
         if self.health <= 0:
             self.is_dead = True
+
+    def clone(self):
+        #Creates a copy of the minion for combat simulation.
+        new_data = {
+            "name": self.name,
+            "tier": self.tier,
+            "attack": self.attack,
+            "health": self.health,
+            "keywords": list(self.keywords),
+            "reborn_used": self.reborn_used
+        }
+        # Use a 'sim-' to distinguish combat clones from real cards
+        return Minion(f"sim-{self.instance_id}", self.card_id, new_data)
 
     def to_dict(self) -> Dict:
         
