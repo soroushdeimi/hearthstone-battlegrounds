@@ -28,6 +28,10 @@ class Player:
         self.shop_frozen: bool = False
         self.ready: bool = False
 
+        self.dead_eternal_knights = 0
+        # For Sylvanas Hero Power: List of minions died in the MOST RECENT combat
+        self.graveyard = []
+
     def to_dict(self) -> Dict[str, Any]:
         # Converts to dictionary.
         return {
@@ -44,4 +48,5 @@ class Player:
             "board": self.board,
             "hand": self.hand,
             "flags": {"shop_frozen": self.shop_frozen, "ready": self.ready},
+            "dead_eternal_knights": self.dead_eternal_knights
         }
