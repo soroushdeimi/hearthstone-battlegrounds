@@ -46,6 +46,7 @@ class ShopManager:
         #Called at the start of every Recruit Phase.
         #Reduces upgrade cost by 1 (Discount).
         base, min_cost = UPGRADE_RULES.get(player.tavern_tier, (0, 0))
+        player.hero_power_used = False
         
         if player.tavern_tier < 6:
             # Apply Discount
@@ -58,13 +59,29 @@ class ShopManager:
         player.gold = min(player.max_gold + 1, 10) 
         player.max_gold = player.gold 
 
+        for minion in player.board:
+            if hasattr(minion, "temp_reborn"):
+                minion.temp_reborn = False
+
+        if not player.shop_frozen:
+            self.refresh_shop(player, free=True)
+        else:
+            player.shop_frozen = False
+
+
     def upgrade_tavern(self, player: Player) -> Tuple[bool, str]:
         if player.tavern_tier >= 6:
             return False, "Already Max Tier."
 
         cost = player.upgrade_cost
+        # MILLHOUSE RULE: Upgrades cost 1 more
+        if player.hero_name == "Millhouse Manastorm":
+            cost += 1
+
         if player.gold < cost:
             return False, "Not enough gold."
+        
+
 
         player.gold -= cost
         player.tavern_tier += 1
@@ -107,15 +124,17 @@ class ShopManager:
         shop_item = player.shop[shop_index]
         if shop_item is None:
             return False, "Slot is empty."
+        
+        cost = 2 if player.hero_name == "Millhouse Manastorm" else 3
             
-        if player.gold < 3: # Minions always cost 3
+        if player.gold < cost:
             return False, "Not enough gold."
             
         if len(player.hand) >= 10:
             return False, "Hand is full!"
 
         # Transaction
-        player.gold -= 3
+        player.gold -= cost
         
         player.shop[shop_index] = None
 
@@ -129,27 +148,27 @@ class ShopManager:
             "attack": shop_item["attack"],
             "health": shop_item["health"],
             "keywords": shop_item["keywords"],
+            "tier": shop_item["tier"]
             
         }
         player.hand.append(minion_card)
         
         return True, f"Bought {shop_item['name']}"
 
-    def refresh_shop(self, player: Player) -> Tuple[bool, str]:
-        #Rerolls the shop minions.
-        if player.gold < 1:
+    def refresh_shop(self, player: Player, free: bool = False) -> Tuple[bool, str]:
+        # MILLHOUSE RULE: Refresh costs 2
+        cost = 0
+        if not free:
+            cost = 2 if player.hero_name == "Millhouse Manastorm" else 1
+
+        if player.gold < cost:
             return False, "Not enough gold."
-            
-        # 1. Return current non-frozen minions to pool (Optional logic)
-        # For simplicity in this phase, we just overwrite them.
+
+        player.gold -= cost
         
-        player.gold -= 1
-        
-        slots = 3 if player.tavern_tier == 1 else 4
-        if player.tavern_tier >= 4:
-            slots = 5
-            
-        player.shop = self.card_pool.roll_shop(player.tavern_tier, slots)
+        # Roll new cards
+        count = self._get_shop_size(player.tavern_tier)
+        player.shop = self.card_pool.roll_shop(player.tavern_tier, count)
         
         return True, "Shop refreshed."
 

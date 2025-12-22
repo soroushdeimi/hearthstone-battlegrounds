@@ -13,7 +13,7 @@ server/
 │   ├── state_machine.py      # Manages transitions: LOBBY -> RECRUIT -> COMBAT
 │   ├── combat_manager.py     # Deterministic simulation, generates Combat Log
 │   ├── shop_manager.py       # Logic for Refresh, Buy (Gold check), Freeze
-│   ├── hero_powers.py        # Logic for Sylvanas, Lich King, etc.
+│   ├── hero_manager.py        # Logic for Sylvanas, Lich King, etc.
 │   └── card_pool.py          # Manages the finite pool of minions (e.g., if Rat Pack runs out)
 │
 ├── models/

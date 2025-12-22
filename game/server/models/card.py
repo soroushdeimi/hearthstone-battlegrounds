@@ -27,6 +27,8 @@ class Minion:
         self.reborn_used: bool = data.get("reborn_used", False)
         self.windfury: bool = "Windfury" in self.keywords
 
+        self.temp_reborn: bool = False  # For Lich King
+
     def take_damage(self, amount: int):
         
         # Handles damage logic including Divine Shield.
@@ -52,6 +54,9 @@ class Minion:
             "keywords": list(self.keywords),
             "reborn_used": self.reborn_used
         }
+        if self.temp_reborn:
+            if "Reborn" not in new_data["keywords"]:
+                new_data["keywords"].append("Reborn")
         # Use a 'sim-' to distinguish combat clones from real cards
         return Minion(f"sim-{self.instance_id}", self.card_id, new_data)
 

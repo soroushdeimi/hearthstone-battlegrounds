@@ -27,6 +27,7 @@ class Player:
         # Flags
         self.shop_frozen: bool = False
         self.ready: bool = False
+        self.hero_power_used = False
 
         self.dead_eternal_knights = 0
         # For Sylvanas Hero Power: List of minions died in the MOST RECENT combat
