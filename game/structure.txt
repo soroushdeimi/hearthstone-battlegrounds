@@ -1,0 +1,32 @@
+server/
+│
+├── main.py                   # Entry point: Starts the server loop and listens on port 8888
+├── requirements.txt          # Dependencies: asyncio, websockets, orjson, etc.
+├── Dockerfile                # For containerization as requested
+│
+├── core/
+│   ├── server.py             # WebSocket handling, Connection Manager, "Zombie" cleanup
+│   ├── game_loop.py          # The Heartbeat (Delta Time), Phase management, Task Queue
+│   └── event_handler.py      # Processes specific actions (BUY, SELL) safely (Atomic Operations)
+│
+├── logic/
+│   ├── state_machine.py      # Manages transitions: LOBBY -> RECRUIT -> COMBAT
+│   ├── combat_manager.py     # Deterministic simulation, generates Combat Log
+│   ├── shop_manager.py       # Logic for Refresh, Buy (Gold check), Freeze
+│   ├── hero_manager.py        # Logic for Sylvanas, Lich King, etc.
+│   ├── card_pool.py          # Manages the finite pool of minions (e.g., if Rat Pack runs out)
+│   └── mechanics.py
+│
+├── models/
+│   ├── player.py             # Player class: Gold, Hand, Board, Hero, Connection Token
+│   ├── card.py               # Card definitions (Minion stats, Keywords)
+│   └── game_state.py         # The full "Snapshot" of the game data
+│
+├── utils/
+│   ├── serializer.py         # Helper to use 'orjson' for fast JSON dumping
+│   └── id_generator.py       # Generating UUIDs for Instance IDs and Tokens
+│
+└── data/                     # Keep your JSONs here as required by the README
+    ├── mock_payloads.md      # Reference for payload structures
+    ├── minions.json          # (You will create this) Base stats of the 18 minions
+    └── heroes.json           # (You will create this) Base stats of the 4 heroes

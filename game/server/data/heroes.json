@@ -1,0 +1,26 @@
+{
+    "hero_sylvanas": {
+        "name": "Sylvanas Windrunner",
+        "health": 30,
+        "armor": 0,
+        "hero_power": "Reclaimed Souls"
+    },
+    "hero_lich_king": {
+        "name": "The Lich King",
+        "health": 35,
+        "armor": 5,
+        "hero_power": "Reborn Rites"
+    },
+    "hero_millhouse": {
+        "name": "Millhouse Manastorm",
+        "health": 40,
+        "armor": 0,
+        "hero_power": "Manastorm"
+    },
+    "hero_yogg": {
+        "name": "Yogg-Saron",
+        "health": 30,
+        "armor": 0,
+        "hero_power": "Puzzle Box"
+    }
+}
