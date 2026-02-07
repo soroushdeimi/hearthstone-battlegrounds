@@ -33,6 +33,11 @@ class Player:
         # For Sylvanas Hero Power: List of minions died in the MOST RECENT combat
         self.graveyard = []
 
+
+        self.beetle_buff_attack = 0
+        self.beetle_buff_health = 0
+        self.undead_bonus_attack = 0
+
     def to_dict(self) -> Dict[str, Any]:
         # Converts to dictionary.
         return {
@@ -49,5 +54,10 @@ class Player:
             "board": self.board,
             "hand": self.hand,
             "flags": {"shop_frozen": self.shop_frozen, "ready": self.ready},
-            "dead_eternal_knights": self.dead_eternal_knights
+            "dead_eternal_knights": self.dead_eternal_knights,
+            "stats": {
+                "dead_knights": self.dead_eternal_knights,
+                "beetle_buff": f"+{self.beetle_buff_attack}/+{self.beetle_buff_health}",
+                "undead_buff": f"+{self.undead_bonus_attack}/+0"
+            }
         }

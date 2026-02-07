@@ -3,6 +3,7 @@ from typing import Dict, Tuple
 from models.player import Player
 from logic.card_pool import CardPool
 from utils.id_generator import generate_instance_id
+from logic.mechanics import MechanicsHandler
 
 
 UPGRADE_RULES = {
@@ -17,6 +18,7 @@ UPGRADE_RULES = {
 class ShopManager:
     def __init__(self, card_pool: CardPool):
         self.card_pool = card_pool
+        self.mechanics = MechanicsHandler()
 
     def play_minion(self, player: Player, hand_index: int, target_slot: int) -> Tuple[bool, str]:
         # Moves a minion from Hand -> Board.
@@ -36,10 +38,21 @@ class ShopManager:
         else:
             player.board.append(card_data)
             
-        # NOTE: Battlecries,... would trigger here.
+        logs = []
+        logs.append(f"Played {card_data['name']}")
+
+        # 1. TRIGGER BATTLECRY
+        bc_msg = self.mechanics.trigger_battlecry(player, card_data, target_slot)
+        if bc_msg:
+            logs.append(bc_msg)
+
+        # 2. TRIGGER ON-PLAY EFFECTS (Wrath Weaver)
+        op_msgs = self.mechanics.trigger_on_play(player, card_data)
+        if op_msgs:
+            logs.extend(op_msgs)
         
         
-        return True, f"Played {card_data['name']}"
+        return True, ". ".join(logs)
 
     def start_turn_update(self, player: Player):
     
@@ -137,6 +150,14 @@ class ShopManager:
         player.gold -= cost
         
         player.shop[shop_index] = None
+
+        # Check Beetle Buff
+        if self.mechanics._is_beetle(shop_item):
+             shop_item["attack"] += player.beetle_buff_attack
+             shop_item["health"] += player.beetle_buff_health
+
+        if self.mechanics._is_undead(shop_item):
+             shop_item["attack"] += player.undead_bonus_attack
 
         new_id = generate_instance_id(player.player_id, shop_item['card_id'])
 
